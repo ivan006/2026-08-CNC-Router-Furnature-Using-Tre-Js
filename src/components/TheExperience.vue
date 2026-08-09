@@ -5,31 +5,44 @@ import { OrbitControls, ContactShadows } from "@tresjs/cientos";
 
 // All measurements are in millimetres, then converted to metres for Three.js.
 const dims = {
-  chairWidth: 600,
-  panelDepth: 620,
-  seatHeight: 450,
-  backSupportHeight: 500,
-  backrestAngle: 12,
-  shelfDepth: 160,
+  backRestShelfYv: 120,
+  frontFootYv: 50,
+  backFootYv: 50,
+  seatYv: 500,
+  feetSpanYv: 620,
+
   boardThickness: 18,
-  archHeight: 220,
+
+  chairWidthXv: 600,
+
+  backRestHeightZv: 500,
+  seatHeightZv: 450,
+  sidePanelArchHeightZv: 220,
 };
 
+const backrestAngleDegrees = 12;
 const mm = 0.001;
-const panelDepth = dims.panelDepth * mm;
-const seatHeight = dims.seatHeight * mm;
+const panelDepth = dims.feetSpanYv * mm;
+const seatDepth = dims.seatYv * mm;
+const seatHeight = dims.seatHeightZv * mm;
 const panelThickness = dims.boardThickness * mm;
-const archHeight = dims.archHeight * mm;
-const chairWidth = dims.chairWidth * mm;
-const backrestAngle = (dims.backrestAngle * Math.PI) / 180;
-const shelfDepth = dims.shelfDepth * mm;
-const backrestHeight = dims.backSupportHeight * mm;
-const backrestTopY = seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
+const archHeight = dims.sidePanelArchHeightZv * mm;
+const chairWidth = dims.chairWidthXv * mm;
+const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
+const shelfDepth = dims.backRestShelfYv * mm;
+const frontFootDepth = dims.frontFootYv * mm;
+const backFootDepth = dims.backFootYv * mm;
+const backrestHeight = dims.backRestHeightZv * mm;
+const backrestTopY =
+  seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
 const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
 const backrestTopPanelX = -backrestTopZ;
 const shelfBackPanelX = -backrestTopZ + shelfDepth;
 const chairCenterY = backrestTopY / 2;
 const chairCenterZ = (backrestTopZ - shelfDepth + panelDepth / 2) / 2;
+const frontFootInnerX = -panelDepth / 2 + frontFootDepth;
+const backFootInnerX = panelDepth / 2 - backFootDepth;
+const archCenterX = (frontFootInnerX + backFootInnerX) / 2;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
 // leaving a front and rear foot. Its rear edge reaches the shelf's outer edge.
@@ -40,12 +53,18 @@ sidePanelShape.lineTo(panelDepth / 2, seatHeight);
 sidePanelShape.lineTo(backrestTopPanelX, backrestTopY);
 sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
 sidePanelShape.lineTo(shelfBackPanelX, 0);
-sidePanelShape.lineTo(panelDepth * 0.34, 0);
-sidePanelShape.lineTo(panelDepth * 0.25, archHeight * 0.76);
-sidePanelShape.lineTo(panelDepth * 0.08, archHeight);
-sidePanelShape.lineTo(-panelDepth * 0.08, archHeight);
-sidePanelShape.lineTo(-panelDepth * 0.25, archHeight * 0.76);
-sidePanelShape.lineTo(-panelDepth * 0.34, 0);
+sidePanelShape.lineTo(backFootInnerX, 0);
+sidePanelShape.lineTo(
+  backFootInnerX - (backFootInnerX - archCenterX) * 0.45,
+  archHeight * 0.76,
+);
+sidePanelShape.lineTo(archCenterX + panelDepth * 0.08, archHeight);
+sidePanelShape.lineTo(archCenterX - panelDepth * 0.08, archHeight);
+sidePanelShape.lineTo(
+  frontFootInnerX + (archCenterX - frontFootInnerX) * 0.45,
+  archHeight * 0.76,
+);
+sidePanelShape.lineTo(frontFootInnerX, 0);
 sidePanelShape.closePath();
 
 const panelExtrusion = {
@@ -65,7 +84,10 @@ const gl = {
 
 <template>
   <TresCanvas v-bind="gl">
-    <TresPerspectiveCamera :position="[1.5, 1.2, 1.5]" :look-at="[0, chairCenterY, chairCenterZ]" />
+    <TresPerspectiveCamera
+      :position="[1.5, 1.2, 1.5]"
+      :look-at="[0, chairCenterY, chairCenterZ]"
+    />
     <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
 
     <!-- Mirrored pair of solid sheet side-leg panels. -->
@@ -90,8 +112,12 @@ const gl = {
     </TresMesh>
 
     <!-- Seat panel: a flat sheet resting across the two side-leg panels. -->
-    <TresMesh :position="[0, seatHeight + panelThickness / 2, 0]" cast-shadow receive-shadow>
-      <TresBoxGeometry :args="[chairWidth, panelThickness, panelDepth]" />
+    <TresMesh
+      :position="[0, seatHeight + panelThickness / 2, 0]"
+      cast-shadow
+      receive-shadow
+    >
+      <TresBoxGeometry :args="[chairWidth, panelThickness, seatDepth]" />
       <TresMeshStandardMaterial color="#c9a679" />
     </TresMesh>
 
@@ -99,14 +125,16 @@ const gl = {
     <TresMesh
       :position="[
         0,
-        seatHeight + panelThickness + (dims.backSupportHeight * mm / 2) * Math.cos(backrestAngle),
-        -panelDepth / 2 - (dims.backSupportHeight * mm / 2) * Math.sin(backrestAngle),
+        seatHeight +
+          panelThickness +
+          (backrestHeight / 2) * Math.cos(backrestAngle),
+        -panelDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
       ]"
       :rotation="[-backrestAngle, 0, 0]"
       cast-shadow
       receive-shadow
     >
-      <TresBoxGeometry :args="[chairWidth, dims.backSupportHeight * mm, panelThickness]" />
+      <TresBoxGeometry :args="[chairWidth, backrestHeight, panelThickness]" />
       <TresMeshStandardMaterial color="#c9a679" />
     </TresMesh>
 
