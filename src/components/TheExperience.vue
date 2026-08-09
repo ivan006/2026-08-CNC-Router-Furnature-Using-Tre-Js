@@ -1,107 +1,122 @@
 <script setup lang="ts">
+import { computed, reactive } from "vue";
 import { Shape, PCFSoftShadowMap, SRGBColorSpace, NoToneMapping } from "three";
 import { TresCanvas } from "@tresjs/core";
 import { OrbitControls, ContactShadows } from "@tresjs/cientos";
 
-// All measurements are in millimetres, then converted to metres for Three.js.
-const dims = {
+// All measurements are millimetres. Edit them in the panel beside the model.
+const dims = reactive({
   backRestShelfYv: 120,
   frontFootYv: 50,
-  backFootYv: 100,
+  backFootYv: 50,
   tailYv: 320,
-  tailFootYv: 100,
+  tailFootYv: 50,
   hipYv: 220,
   seatYv: 500,
   feetSpanYv: 620,
-
   boardThickness: 18,
-
   chairWidthXv: 600,
-
   backRestHeightZv: 500,
   seatHeightZv: 450,
-  sidePanelFeetArchHeightZv: 320,
-  sidePanelTailArchHeightZv: 220,
-};
+  sidePanelFeetArchHeightZv: 220,
+  sidePanelTailArchHeightZv: 120,
+});
+
+const controls = [
+  ["backRestShelfYv", "Shelf depth"],
+  ["frontFootYv", "Front foot"],
+  ["backFootYv", "Back foot"],
+  ["tailYv", "Tail length"],
+  ["tailFootYv", "Tail foot"],
+  ["hipYv", "Hip support"],
+  ["seatYv", "Seat depth"],
+  ["feetSpanYv", "Feet span"],
+  ["boardThickness", "Board thickness"],
+  ["chairWidthXv", "Chair width"],
+  ["backRestHeightZv", "Backrest height"],
+  ["seatHeightZv", "Seat height"],
+  ["sidePanelFeetArchHeightZv", "Feet arch height"],
+  ["sidePanelTailArchHeightZv", "Tail arch height"],
+] as const;
 
 const backrestAngleDegrees = 12;
 const mm = 0.001;
-const panelDepth = dims.feetSpanYv * mm;
-const seatDepth = dims.seatYv * mm;
-const seatHeight = dims.seatHeightZv * mm;
-const panelThickness = dims.boardThickness * mm;
-const archHeight = dims.sidePanelFeetArchHeightZv * mm;
-const tailArchHeight = dims.sidePanelTailArchHeightZv * mm;
-const chairWidth = dims.chairWidthXv * mm;
+const panelDepth = computed(() => dims.feetSpanYv * mm);
+const seatDepth = computed(() => dims.seatYv * mm);
+const seatHeight = computed(() => dims.seatHeightZv * mm);
+const panelThickness = computed(() => dims.boardThickness * mm);
+const feetArchHeight = computed(() => dims.sidePanelFeetArchHeightZv * mm);
+const tailArchHeight = computed(() => dims.sidePanelTailArchHeightZv * mm);
+const chairWidth = computed(() => dims.chairWidthXv * mm);
 const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
-const shelfDepth = dims.backRestShelfYv * mm;
-const frontFootDepth = dims.frontFootYv * mm;
-const backFootDepth = dims.backFootYv * mm;
-const tailDepth = dims.tailYv * mm;
-const tailFootDepth = Math.min(dims.tailFootYv * mm, tailDepth);
-const hipDepth = dims.hipYv * mm;
-const backrestHeight = dims.backRestHeightZv * mm;
-const backrestTopY =
-  seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
-const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
-const backrestTopPanelX = -backrestTopZ;
-const shelfBackPanelX = -backrestTopZ + shelfDepth;
-const chairCenterY = backrestTopY / 2;
-const chairCenterZ = (backrestTopZ - shelfDepth + panelDepth / 2) / 2;
-const frontFootInnerX = -panelDepth / 2 + frontFootDepth;
-const backFootInnerX = panelDepth / 2 - backFootDepth;
-const backFootBackX = panelDepth / 2;
-const backSupportBaseX = backFootBackX + tailDepth;
-const hipSupportX = backFootBackX + hipDepth;
-const archCenterX = (frontFootInnerX + backFootInnerX) / 2;
-const tailArchRearX = backSupportBaseX - tailFootDepth;
-const tailArchCenterX = (tailArchRearX + backFootBackX) / 2;
-const tailArchWidth = tailArchRearX - backFootBackX;
+const shelfDepth = computed(() => dims.backRestShelfYv * mm);
+const frontFootDepth = computed(() => dims.frontFootYv * mm);
+const backFootDepth = computed(() => dims.backFootYv * mm);
+const tailDepth = computed(() => dims.tailYv * mm);
+const tailFootDepth = computed(() => Math.min(dims.tailFootYv * mm, tailDepth.value));
+const hipDepth = computed(() => dims.hipYv * mm);
+const backrestHeight = computed(() => dims.backRestHeightZv * mm);
 
-// One CNC-cut side profile. The lower edge rises into a four-face arch,
-// leaving a front and rear foot. Its rear edge reaches the shelf's outer edge.
-const sidePanelShape = new Shape();
-sidePanelShape.moveTo(-panelDepth / 2, 0);
-sidePanelShape.lineTo(-panelDepth / 2, seatHeight);
-sidePanelShape.lineTo(panelDepth / 2, seatHeight);
-sidePanelShape.lineTo(backrestTopPanelX, backrestTopY);
-sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
-// hipYv forms the rear-side support vertex behind the backrest at seat height.
-sidePanelShape.lineTo(hipSupportX, seatHeight);
-// tailYv is the ground-level run from the rear foot to this support edge.
-sidePanelShape.lineTo(backSupportBaseX, 0);
-// tailFootYv reserves solid material at the rear before the tail arch starts.
-sidePanelShape.lineTo(tailArchRearX, 0);
-// A separate four-face arch opens the tail from the rear foot.
-sidePanelShape.lineTo(
-  tailArchRearX - tailArchWidth * 0.2,
-  tailArchHeight * 0.76,
+const backrestTopY = computed(
+  () => seatHeight.value + panelThickness.value + backrestHeight.value * Math.cos(backrestAngle),
 );
-sidePanelShape.lineTo(tailArchCenterX + tailArchWidth * 0.12, tailArchHeight);
-sidePanelShape.lineTo(tailArchCenterX - tailArchWidth * 0.12, tailArchHeight);
-sidePanelShape.lineTo(
-  backFootBackX + tailArchWidth * 0.2,
-  tailArchHeight * 0.76,
+const backrestTopZ = computed(
+  () => -panelDepth.value / 2 - backrestHeight.value * Math.sin(backrestAngle),
 );
-sidePanelShape.lineTo(backFootBackX, 0);
-sidePanelShape.lineTo(backFootInnerX, 0);
-sidePanelShape.lineTo(
-  backFootInnerX - (backFootInnerX - archCenterX) * 0.45,
-  archHeight * 0.76,
+const chairCenterY = computed(() => backrestTopY.value / 2);
+const chairCenterZ = computed(
+  () => (backrestTopZ.value - shelfDepth.value + panelDepth.value / 2) / 2,
 );
-sidePanelShape.lineTo(archCenterX + panelDepth * 0.08, archHeight);
-sidePanelShape.lineTo(archCenterX - panelDepth * 0.08, archHeight);
-sidePanelShape.lineTo(
-  frontFootInnerX + (archCenterX - frontFootInnerX) * 0.45,
-  archHeight * 0.76,
-);
-sidePanelShape.lineTo(frontFootInnerX, 0);
-sidePanelShape.closePath();
 
-const panelExtrusion = {
-  depth: panelThickness,
+// Rebuild the CNC-cut side profile whenever a dimension changes.
+const sidePanelShape = computed(() => {
+  const depth = panelDepth.value;
+  const frontFootInnerX = -depth / 2 + frontFootDepth.value;
+  const backFootInnerX = depth / 2 - backFootDepth.value;
+  const backFootBackX = depth / 2;
+  const backSupportBaseX = backFootBackX + tailDepth.value;
+  const hipSupportX = backFootBackX + hipDepth.value;
+  const feetArchCenterX = (frontFootInnerX + backFootInnerX) / 2;
+  const tailArchRearX = backSupportBaseX - tailFootDepth.value;
+  const tailArchCenterX = (tailArchRearX + backFootBackX) / 2;
+  const tailArchWidth = tailArchRearX - backFootBackX;
+  const backrestTopPanelX = -backrestTopZ.value;
+  const shelfBackPanelX = backrestTopPanelX + shelfDepth.value;
+
+  const shape = new Shape();
+  shape.moveTo(-depth / 2, 0);
+  shape.lineTo(-depth / 2, seatHeight.value);
+  shape.lineTo(depth / 2, seatHeight.value);
+  shape.lineTo(backrestTopPanelX, backrestTopY.value);
+  shape.lineTo(shelfBackPanelX, backrestTopY.value);
+  shape.lineTo(hipSupportX, seatHeight.value);
+  shape.lineTo(backSupportBaseX, 0);
+  shape.lineTo(tailArchRearX, 0);
+  shape.lineTo(tailArchRearX - tailArchWidth * 0.2, tailArchHeight.value * 0.76);
+  shape.lineTo(tailArchCenterX + tailArchWidth * 0.12, tailArchHeight.value);
+  shape.lineTo(tailArchCenterX - tailArchWidth * 0.12, tailArchHeight.value);
+  shape.lineTo(backFootBackX + tailArchWidth * 0.2, tailArchHeight.value * 0.76);
+  shape.lineTo(backFootBackX, 0);
+  shape.lineTo(backFootInnerX, 0);
+  shape.lineTo(
+    backFootInnerX - (backFootInnerX - feetArchCenterX) * 0.45,
+    feetArchHeight.value * 0.76,
+  );
+  shape.lineTo(feetArchCenterX + depth * 0.08, feetArchHeight.value);
+  shape.lineTo(feetArchCenterX - depth * 0.08, feetArchHeight.value);
+  shape.lineTo(
+    frontFootInnerX + (feetArchCenterX - frontFootInnerX) * 0.45,
+    feetArchHeight.value * 0.76,
+  );
+  shape.lineTo(frontFootInnerX, 0);
+  shape.closePath();
+  return shape;
+});
+
+const panelExtrusion = computed(() => ({
+  depth: panelThickness.value,
   bevelEnabled: false,
-};
+}));
 
 const gl = {
   clearColor: "#82dbc5",
@@ -114,73 +129,122 @@ const gl = {
 </script>
 
 <template>
-  <TresCanvas v-bind="gl">
-    <TresPerspectiveCamera
-      :position="[1.5, 1.2, 1.5]"
-      :look-at="[0, chairCenterY, chairCenterZ]"
-    />
-    <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
+  <div class="chair-designer">
+    <TresCanvas v-bind="gl">
+      <TresPerspectiveCamera
+        :position="[1.5, 1.2, 1.5]"
+        :look-at="[0, chairCenterY, chairCenterZ]"
+      />
+      <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
 
-    <!-- Mirrored pair of solid sheet side-leg panels. -->
-    <TresMesh
-      :position="[-chairWidth / 2 - panelThickness / 2, 0, 0]"
-      :rotation="[0, Math.PI / 2, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
-      <TresMeshStandardMaterial color="#a9855f" />
-    </TresMesh>
+      <TresMesh
+        :position="[-chairWidth / 2 - panelThickness / 2, 0, 0]"
+        :rotation="[0, Math.PI / 2, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+        <TresMeshStandardMaterial color="#a9855f" />
+      </TresMesh>
 
-    <TresMesh
-      :position="[chairWidth / 2 - panelThickness / 2, 0, 0]"
-      :rotation="[0, Math.PI / 2, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
-      <TresMeshStandardMaterial color="#a9855f" />
-    </TresMesh>
+      <TresMesh
+        :position="[chairWidth / 2 - panelThickness / 2, 0, 0]"
+        :rotation="[0, Math.PI / 2, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+        <TresMeshStandardMaterial color="#a9855f" />
+      </TresMesh>
 
-    <!-- Seat panel: a flat sheet resting across the two side-leg panels. -->
-    <TresMesh
-      :position="[0, seatHeight + panelThickness / 2, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresBoxGeometry :args="[chairWidth, panelThickness, seatDepth]" />
-      <TresMeshStandardMaterial color="#c9a679" />
-    </TresMesh>
+      <TresMesh :position="[0, seatHeight + panelThickness / 2, 0]" cast-shadow receive-shadow>
+        <TresBoxGeometry :args="[chairWidth, panelThickness, seatDepth]" />
+        <TresMeshStandardMaterial color="#c9a679" />
+      </TresMesh>
 
-    <!-- Backrest panel, hinged at the rear of the seat and reclining backward. -->
-    <TresMesh
-      :position="[
-        0,
-        seatHeight +
-          panelThickness +
-          (backrestHeight / 2) * Math.cos(backrestAngle),
-        -panelDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
-      ]"
-      :rotation="[-backrestAngle, 0, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresBoxGeometry :args="[chairWidth, backrestHeight, panelThickness]" />
-      <TresMeshStandardMaterial color="#c9a679" />
-    </TresMesh>
+      <TresMesh
+        :position="[
+          0,
+          seatHeight + panelThickness + (backrestHeight / 2) * Math.cos(backrestAngle),
+          -panelDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
+        ]"
+        :rotation="[-backrestAngle, 0, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresBoxGeometry :args="[chairWidth, backrestHeight, panelThickness]" />
+        <TresMeshStandardMaterial color="#c9a679" />
+      </TresMesh>
 
-    <!-- Shelf extending behind the top edge of the backrest. -->
-    <TresMesh
-      :position="[0, backrestTopY, backrestTopZ - shelfDepth / 2]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresBoxGeometry :args="[chairWidth, panelThickness, shelfDepth]" />
-      <TresMeshStandardMaterial color="#c9a679" />
-    </TresMesh>
+      <TresMesh
+        :position="[0, backrestTopY, backrestTopZ - shelfDepth / 2]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresBoxGeometry :args="[chairWidth, panelThickness, shelfDepth]" />
+        <TresMeshStandardMaterial color="#c9a679" />
+      </TresMesh>
 
-    <ContactShadows :opacity="0.55" :scale="3" :blur="2" />
-    <TresDirectionalLight :position="[2, 3, 2]" :intensity="1.2" cast-shadow />
-    <TresAmbientLight :intensity="0.55" />
-  </TresCanvas>
+      <ContactShadows :opacity="0.55" :scale="3" :blur="2" />
+      <TresDirectionalLight :position="[2, 3, 2]" :intensity="1.2" cast-shadow />
+      <TresAmbientLight :intensity="0.55" />
+    </TresCanvas>
+
+    <aside class="dimensions" aria-label="Chair dimensions">
+      <h1>Chair dimensions</h1>
+      <label v-for="[key, label] in controls" :key="key">
+        <span>{{ label }}</span>
+        <output>{{ dims[key] }} mm</output>
+        <input v-model.number="dims[key]" type="range" min="0" max="1000" step="10" />
+      </label>
+    </aside>
+  </div>
 </template>
+
+<style scoped>
+.chair-designer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.dimensions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  width: 210px;
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgb(23 30 27 / 88%);
+  color: #f4f1e8;
+  font: 13px/1.2 system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0;
+}
+
+input {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  accent-color: #82dbc5;
+}
+
+output {
+  color: #bfc9c0;
+}
+</style>
