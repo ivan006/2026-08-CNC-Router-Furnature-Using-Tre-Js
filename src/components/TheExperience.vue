@@ -1,8 +1,34 @@
 <script setup lang="ts">
-import { computed, reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 import { Shape, PCFSoftShadowMap, SRGBColorSpace, NoToneMapping } from "three";
+import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 import { TresCanvas } from "@tresjs/core";
 import { OrbitControls, ContactShadows } from "@tresjs/cientos";
+
+const chairGroup = ref();
+
+function exportSTL() {
+  if (!chairGroup.value) return;
+
+  const exporter = new STLExporter();
+
+  const stl = exporter.parse(chairGroup.value, {
+    binary: true,
+  });
+
+  const blob = new Blob([stl], {
+    type: "application/octet-stream",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "parametric-chair.stl";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
 
 // All measurements are millimetres. Edit them in the panel beside the model.
 const standardPreset = {
@@ -78,13 +104,13 @@ const presets = [
       backRestShelfYv: 120,
       frontFootYv: 70,
       backFootYv: 0,
-      tailYv: 190,
+      tailYv: 170,
       tailFootYv: 70,
       hipYv: 190,
       seatYv: 400,
       feetSpanYv: 440,
       boardThickness: 20,
-      chairWidthXv: 1010,
+      chairWidthXv: 1050,
       extraLayersXv: 2,
       frontFootCrossSupportZv: 50,
       backRestHeightZv: 400,
@@ -252,93 +278,97 @@ const gl = {
 <template>
   <div class="chair-designer">
     <TresCanvas v-bind="gl">
-      <TresPerspectiveCamera
-        :position="[1.5, 1.2, 1.5]"
-        :look-at="[0, chairCenterY, chairCenterZ]"
-      />
-      <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
-
-      <TresMesh
-        :position="[-chairWidth / 2 - panelThickness / 2, 0, 0]"
-        :rotation="[0, Math.PI / 2, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
-        <TresMeshStandardMaterial color="#a9855f" />
-      </TresMesh>
-
-      <TresMesh
-        :position="[chairWidth / 2 - panelThickness / 2, 0, 0]"
-        :rotation="[0, Math.PI / 2, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
-        <TresMeshStandardMaterial color="#a9855f" />
-      </TresMesh>
-
-      <!-- Optional structural layers distributed evenly between the side panels. -->
-      <TresMesh
-        v-for="(panelX, index) in extraPanelPositions"
-        :key="index"
-        :position="[panelX, 0, 0]"
-        :rotation="[0, Math.PI / 2, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
-        <TresMeshStandardMaterial color="#a9855f" />
-      </TresMesh>
-
-      <!-- One upright cross-support board at the front of each chair section. -->
-      <TresMesh
-        v-for="(support, index) in frontCrossSupports"
-        :key="`front-support-${index}`"
-        :position="[support.x, frontLegKneeY, frontLegKneeZ]"
-        :rotation="[frontCrossSupportAngle, 0, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresBoxGeometry
-          :args="[support.width, frontCrossSupportHeight, panelThickness]"
+      <TresGroup ref="chairGroup">
+        <TresPerspectiveCamera
+          :position="[1.5, 1.2, 1.5]"
+          :look-at="[0, chairCenterY, chairCenterZ]"
         />
-        <TresMeshStandardMaterial color="#a9855f" />
-      </TresMesh>
+        <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
 
-      <TresMesh
-        :position="[0, seatHeight + panelThickness / 2, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresBoxGeometry :args="[chairWidth, panelThickness, seatDepth]" />
-        <TresMeshStandardMaterial color="#c9a679" />
-      </TresMesh>
+        <TresMesh
+          :position="[-chairWidth / 2 - panelThickness / 2, 0, 0]"
+          :rotation="[0, Math.PI / 2, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+          <TresMeshStandardMaterial color="#a9855f" />
+        </TresMesh>
 
-      <TresMesh
-        :position="[
-          0,
-          seatHeight +
-            panelThickness +
-            (backrestHeight / 2) * Math.cos(backrestAngle),
-          -seatDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
-        ]"
-        :rotation="[-backrestAngle, 0, 0]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresBoxGeometry :args="[chairWidth, backrestHeight, panelThickness]" />
-        <TresMeshStandardMaterial color="#c9a679" />
-      </TresMesh>
+        <TresMesh
+          :position="[chairWidth / 2 - panelThickness / 2, 0, 0]"
+          :rotation="[0, Math.PI / 2, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+          <TresMeshStandardMaterial color="#a9855f" />
+        </TresMesh>
 
-      <TresMesh
-        :position="[0, backrestTopY, backrestTopZ - shelfDepth / 2]"
-        cast-shadow
-        receive-shadow
-      >
-        <TresBoxGeometry :args="[chairWidth, panelThickness, shelfDepth]" />
-        <TresMeshStandardMaterial color="#c9a679" />
-      </TresMesh>
+        <!-- Optional structural layers distributed evenly between the side panels. -->
+        <TresMesh
+          v-for="(panelX, index) in extraPanelPositions"
+          :key="index"
+          :position="[panelX, 0, 0]"
+          :rotation="[0, Math.PI / 2, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+          <TresMeshStandardMaterial color="#a9855f" />
+        </TresMesh>
+
+        <!-- One upright cross-support board at the front of each chair section. -->
+        <TresMesh
+          v-for="(support, index) in frontCrossSupports"
+          :key="`front-support-${index}`"
+          :position="[support.x, frontLegKneeY, frontLegKneeZ]"
+          :rotation="[frontCrossSupportAngle, 0, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresBoxGeometry
+            :args="[support.width, frontCrossSupportHeight, panelThickness]"
+          />
+          <TresMeshStandardMaterial color="#a9855f" />
+        </TresMesh>
+
+        <TresMesh
+          :position="[0, seatHeight + panelThickness / 2, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresBoxGeometry :args="[chairWidth, panelThickness, seatDepth]" />
+          <TresMeshStandardMaterial color="#c9a679" />
+        </TresMesh>
+
+        <TresMesh
+          :position="[
+            0,
+            seatHeight +
+              panelThickness +
+              (backrestHeight / 2) * Math.cos(backrestAngle),
+            -seatDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
+          ]"
+          :rotation="[-backrestAngle, 0, 0]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresBoxGeometry
+            :args="[chairWidth, backrestHeight, panelThickness]"
+          />
+          <TresMeshStandardMaterial color="#c9a679" />
+        </TresMesh>
+
+        <TresMesh
+          :position="[0, backrestTopY, backrestTopZ - shelfDepth / 2]"
+          cast-shadow
+          receive-shadow
+        >
+          <TresBoxGeometry :args="[chairWidth, panelThickness, shelfDepth]" />
+          <TresMeshStandardMaterial color="#c9a679" />
+        </TresMesh>
+      </TresGroup>
 
       <ContactShadows :opacity="0.55" :scale="3" :blur="2" />
       <TresDirectionalLight
@@ -350,6 +380,7 @@ const gl = {
     </TresCanvas>
 
     <aside class="dimensions" aria-label="Chair dimensions">
+      <button type="button" @click="exportSTL">Export STL</button>
       <h1>Chair dimensions</h1>
       <div class="presets" aria-label="Chair presets">
         <button
