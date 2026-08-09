@@ -75,7 +75,7 @@ const sidePanelShape = computed(() => {
   const backFootInnerX = depth / 2 - backFootDepth.value;
   const backFootBackX = depth / 2;
   const backSupportBaseX = backFootBackX + tailDepth.value;
-  const hipSupportX = backFootBackX + hipDepth.value;
+  const hipSupportX = seatDepth.value / 2 + hipDepth.value;
   const feetArchCenterX = (frontFootInnerX + backFootInnerX) / 2;
   const tailArchRearX = backSupportBaseX - tailFootDepth.value;
   const tailArchCenterX = (tailArchRearX + backFootBackX) / 2;
