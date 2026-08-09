@@ -17,7 +17,7 @@ const standardPreset = {
   boardThickness: 18,
   chairWidthXv: 600,
   extraLayersXv: 0,
-  frontFootCrossSupportZv: 100,
+  frontFootCrossSupportZv: 50,
   backRestHeightZv: 500,
   seatHeightZv: 450,
   sidePanelFeetArchHeightZv: 220,
@@ -65,7 +65,7 @@ const presets = [
       boardThickness: 20,
       chairWidthXv: 480,
       extraLayersXv: 2,
-      frontFootCrossSupportZv: 90,
+      frontFootCrossSupportZv: 50,
       backRestHeightZv: 420,
       seatHeightZv: 400,
       sidePanelFeetArchHeightZv: 170,
@@ -86,7 +86,7 @@ const presets = [
       boardThickness: 20,
       chairWidthXv: 1010,
       extraLayersXv: 2,
-      frontFootCrossSupportZv: 120,
+      frontFootCrossSupportZv: 50,
       backRestHeightZv: 400,
       seatHeightZv: 420,
       sidePanelFeetArchHeightZv: 180,
@@ -141,6 +141,19 @@ const chairCenterY = computed(() => backrestTopY.value / 2);
 const chairCenterZ = computed(
   () => (backrestTopZ.value - shelfDepth.value + panelDepth.value / 2) / 2,
 );
+const frontLegKneeY = computed(() => seatHeight.value / 2);
+const frontFootFrontZ = computed(() => panelDepth.value / 2);
+const seatFrontZ = computed(() => seatDepth.value / 2);
+const frontLegAngle = computed(() =>
+  Math.atan2(seatHeight.value, frontFootFrontZ.value - seatFrontZ.value),
+);
+const frontLegKneeZ = computed(() => {
+  const slope = Math.tan(frontLegAngle.value);
+  if (Math.abs(slope) < Number.EPSILON) {
+    return (frontFootFrontZ.value + seatFrontZ.value) / 2;
+  }
+  return frontFootFrontZ.value - frontLegKneeY.value / slope;
+});
 
 // Rebuild the CNC-cut side profile whenever a dimension changes.
 const sidePanelShape = computed(() => {
@@ -278,13 +291,15 @@ const gl = {
         :key="`front-support-${index}`"
         :position="[
           support.x,
-          frontCrossSupportHeight / 2,
-          panelDepth / 2 - panelThickness / 2,
+          frontLegKneeY,
+          frontLegKneeZ,
         ]"
         cast-shadow
         receive-shadow
       >
-        <TresBoxGeometry :args="[support.width, frontCrossSupportHeight, panelThickness]" />
+        <TresBoxGeometry
+          :args="[support.width, frontCrossSupportHeight, panelThickness]"
+        />
         <TresMeshStandardMaterial color="#a9855f" />
       </TresMesh>
 
