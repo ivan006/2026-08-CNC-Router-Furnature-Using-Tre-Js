@@ -8,6 +8,8 @@ const dims = {
   backRestShelfYv: 120,
   frontFootYv: 50,
   backFootYv: 50,
+  tailYv: 320,
+  hipYv: 220,
   seatYv: 500,
   feetSpanYv: 620,
 
@@ -32,6 +34,8 @@ const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
 const shelfDepth = dims.backRestShelfYv * mm;
 const frontFootDepth = dims.frontFootYv * mm;
 const backFootDepth = dims.backFootYv * mm;
+const tailDepth = dims.tailYv * mm;
+const hipDepth = dims.hipYv * mm;
 const backrestHeight = dims.backRestHeightZv * mm;
 const backrestTopY =
   seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
@@ -42,6 +46,9 @@ const chairCenterY = backrestTopY / 2;
 const chairCenterZ = (backrestTopZ - shelfDepth + panelDepth / 2) / 2;
 const frontFootInnerX = -panelDepth / 2 + frontFootDepth;
 const backFootInnerX = panelDepth / 2 - backFootDepth;
+const backFootBackX = panelDepth / 2;
+const backSupportBaseX = backFootBackX + tailDepth;
+const hipSupportX = backFootBackX + hipDepth;
 const archCenterX = (frontFootInnerX + backFootInnerX) / 2;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
@@ -52,7 +59,10 @@ sidePanelShape.lineTo(-panelDepth / 2, seatHeight);
 sidePanelShape.lineTo(panelDepth / 2, seatHeight);
 sidePanelShape.lineTo(backrestTopPanelX, backrestTopY);
 sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
-sidePanelShape.lineTo(shelfBackPanelX, 0);
+// hipYv forms the rear-side support vertex behind the backrest at seat height.
+sidePanelShape.lineTo(hipSupportX, seatHeight);
+// tailYv is the ground-level run from the rear foot to this support edge.
+sidePanelShape.lineTo(backSupportBaseX, 0);
 sidePanelShape.lineTo(backFootInnerX, 0);
 sidePanelShape.lineTo(
   backFootInnerX - (backFootInnerX - archCenterX) * 0.45,
