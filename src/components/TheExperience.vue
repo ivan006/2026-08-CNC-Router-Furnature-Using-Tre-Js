@@ -166,7 +166,7 @@ const gl = {
         :position="[
           0,
           seatHeight + panelThickness + (backrestHeight / 2) * Math.cos(backrestAngle),
-          -panelDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
+          -seatDepth / 2 - (backrestHeight / 2) * Math.sin(backrestAngle),
         ]"
         :rotation="[-backrestAngle, 0, 0]"
         cast-shadow
