@@ -23,19 +23,19 @@ const dims = reactive({
 });
 
 const controls = [
+  ["chairWidthXv", "Chair width"],
+  ["boardThickness", "Board thickness"],
+  ["seatYv", "Seat depth"],
+  ["seatHeightZv", "Seat height"],
+  ["backRestHeightZv", "Backrest height"],
   ["backRestShelfYv", "Shelf depth"],
+  ["hipYv", "Hip support"],
+  ["feetSpanYv", "Feet span"],
   ["frontFootYv", "Front foot"],
   ["backFootYv", "Back foot"],
+  ["sidePanelFeetArchHeightZv", "Feet arch height"],
   ["tailYv", "Tail length"],
   ["tailFootYv", "Tail foot"],
-  ["hipYv", "Hip support"],
-  ["seatYv", "Seat depth"],
-  ["feetSpanYv", "Feet span"],
-  ["boardThickness", "Board thickness"],
-  ["chairWidthXv", "Chair width"],
-  ["backRestHeightZv", "Backrest height"],
-  ["seatHeightZv", "Seat height"],
-  ["sidePanelFeetArchHeightZv", "Feet arch height"],
   ["sidePanelTailArchHeightZv", "Tail arch height"],
 ] as const;
 
@@ -74,23 +74,8 @@ function applyPreset(values: typeof presets[number]["values"]) {
 }
 
 function sliderRange(key: keyof typeof dims) {
-  if (key === "boardThickness") return { min: 10, max: 100 };
-
-  if (
-    [
-      "frontFootYv",
-      "backFootYv",
-      "tailYv",
-      "tailFootYv",
-      "hipYv",
-      "sidePanelFeetArchHeightZv",
-      "sidePanelTailArchHeightZv",
-    ].includes(key)
-  ) {
-    return { min: 10, max: 500 };
-  }
-
-  return { min: 100, max: 1000 };
+  if (key === "boardThickness") return { min: 10, max: 150 };
+  return { min: 0, max: 1500 };
 }
 
 const backrestAngleDegrees = 12;
