@@ -73,6 +73,26 @@ function applyPreset(values: typeof presets[number]["values"]) {
   Object.assign(dims, values);
 }
 
+function sliderRange(key: keyof typeof dims) {
+  if (key === "boardThickness") return { min: 10, max: 100 };
+
+  if (
+    [
+      "frontFootYv",
+      "backFootYv",
+      "tailYv",
+      "tailFootYv",
+      "hipYv",
+      "sidePanelFeetArchHeightZv",
+      "sidePanelTailArchHeightZv",
+    ].includes(key)
+  ) {
+    return { min: 10, max: 500 };
+  }
+
+  return { min: 100, max: 1000 };
+}
+
 const backrestAngleDegrees = 12;
 const mm = 0.001;
 const panelDepth = computed(() => dims.feetSpanYv * mm);
@@ -234,7 +254,13 @@ const gl = {
       <label v-for="[key, label] in controls" :key="key">
         <span>{{ label }}</span>
         <output>{{ dims[key] }} mm</output>
-        <input v-model.number="dims[key]" type="range" min="0" max="1000" step="10" />
+        <input
+          v-model.number="dims[key]"
+          type="range"
+          :min="sliderRange(key).min"
+          :max="sliderRange(key).max"
+          step="10"
+        />
       </label>
     </aside>
   </div>
