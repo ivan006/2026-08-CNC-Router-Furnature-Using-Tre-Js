@@ -9,6 +9,8 @@ const dims = {
   panelDepth: 620,
   seatHeight: 450,
   backSupportHeight: 500,
+  backrestAngle: 12,
+  shelfDepth: 160,
   boardThickness: 18,
   archHeight: 220,
 };
@@ -20,6 +22,11 @@ const panelHeight = (dims.seatHeight + dims.backSupportHeight) * mm;
 const panelThickness = dims.boardThickness * mm;
 const archHeight = dims.archHeight * mm;
 const chairWidth = dims.chairWidth * mm;
+const backrestAngle = (dims.backrestAngle * Math.PI) / 180;
+const shelfDepth = dims.shelfDepth * mm;
+const backrestHeight = dims.backSupportHeight * mm;
+const backrestTopY = seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
+const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
 // leaving a front and rear foot; the rear extends upward to support a backrest.
@@ -80,6 +87,31 @@ const gl = {
     <!-- Seat panel: a flat sheet resting across the two side-leg panels. -->
     <TresMesh :position="[0, seatHeight + panelThickness / 2, 0]" cast-shadow receive-shadow>
       <TresBoxGeometry :args="[chairWidth, panelThickness, panelDepth]" />
+      <TresMeshStandardMaterial color="#c9a679" />
+    </TresMesh>
+
+    <!-- Backrest panel, hinged at the rear of the seat and reclining backward. -->
+    <TresMesh
+      :position="[
+        0,
+        seatHeight + panelThickness + (dims.backSupportHeight * mm / 2) * Math.cos(backrestAngle),
+        -panelDepth / 2 - (dims.backSupportHeight * mm / 2) * Math.sin(backrestAngle),
+      ]"
+      :rotation="[-backrestAngle, 0, 0]"
+      cast-shadow
+      receive-shadow
+    >
+      <TresBoxGeometry :args="[chairWidth, dims.backSupportHeight * mm, panelThickness]" />
+      <TresMeshStandardMaterial color="#c9a679" />
+    </TresMesh>
+
+    <!-- Shelf extending behind the top edge of the backrest. -->
+    <TresMesh
+      :position="[0, backrestTopY, backrestTopZ - shelfDepth / 2]"
+      cast-shadow
+      receive-shadow
+    >
+      <TresBoxGeometry :args="[chairWidth - panelThickness * 2, panelThickness, shelfDepth]" />
       <TresMeshStandardMaterial color="#c9a679" />
     </TresMesh>
 
