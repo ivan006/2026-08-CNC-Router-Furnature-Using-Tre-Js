@@ -142,17 +142,22 @@ const chairCenterZ = computed(
   () => (backrestTopZ.value - shelfDepth.value + panelDepth.value / 2) / 2,
 );
 const frontLegKneeY = computed(() => seatHeight.value / 2);
-const frontFootFrontZ = computed(() => panelDepth.value / 2);
+const frontFootCenterZ = computed(
+  () => panelDepth.value / 2 - frontFootDepth.value / 2,
+);
 const seatFrontZ = computed(() => seatDepth.value / 2);
 const frontLegAngle = computed(() =>
-  Math.atan2(seatHeight.value, frontFootFrontZ.value - seatFrontZ.value),
+  Math.atan2(seatHeight.value, frontFootCenterZ.value - seatFrontZ.value),
+);
+const frontCrossSupportAngle = computed(() =>
+  Math.atan2(seatFrontZ.value - frontFootCenterZ.value, seatHeight.value),
 );
 const frontLegKneeZ = computed(() => {
   const slope = Math.tan(frontLegAngle.value);
   if (Math.abs(slope) < Number.EPSILON) {
-    return (frontFootFrontZ.value + seatFrontZ.value) / 2;
+    return (frontFootCenterZ.value + seatFrontZ.value) / 2;
   }
-  return frontFootFrontZ.value - frontLegKneeY.value / slope;
+  return frontFootCenterZ.value - frontLegKneeY.value / slope;
 });
 
 // Rebuild the CNC-cut side profile whenever a dimension changes.
@@ -294,6 +299,7 @@ const gl = {
           frontLegKneeY,
           frontLegKneeZ,
         ]"
+        :rotation="[frontCrossSupportAngle, 0, 0]"
         cast-shadow
         receive-shadow
       >
