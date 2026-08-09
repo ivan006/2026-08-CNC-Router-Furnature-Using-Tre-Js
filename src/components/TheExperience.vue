@@ -114,7 +114,7 @@ const gl = {
       cast-shadow
       receive-shadow
     >
-      <TresBoxGeometry :args="[chairWidth - panelThickness * 2, panelThickness, shelfDepth]" />
+      <TresBoxGeometry :args="[chairWidth, panelThickness, shelfDepth]" />
       <TresMeshStandardMaterial color="#c9a679" />
     </TresMesh>
 
