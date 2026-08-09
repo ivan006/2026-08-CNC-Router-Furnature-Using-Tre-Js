@@ -61,7 +61,7 @@ const backrestTopY = computed(
   () => seatHeight.value + panelThickness.value + backrestHeight.value * Math.cos(backrestAngle),
 );
 const backrestTopZ = computed(
-  () => -panelDepth.value / 2 - backrestHeight.value * Math.sin(backrestAngle),
+  () => -seatDepth.value / 2 - backrestHeight.value * Math.sin(backrestAngle),
 );
 const chairCenterY = computed(() => backrestTopY.value / 2);
 const chairCenterZ = computed(
@@ -85,8 +85,8 @@ const sidePanelShape = computed(() => {
 
   const shape = new Shape();
   shape.moveTo(-depth / 2, 0);
-  shape.lineTo(-depth / 2, seatHeight.value);
-  shape.lineTo(depth / 2, seatHeight.value);
+  shape.lineTo(-seatDepth.value / 2, seatHeight.value);
+  shape.lineTo(seatDepth.value / 2, seatHeight.value);
   shape.lineTo(backrestTopPanelX, backrestTopY.value);
   shape.lineTo(shelfBackPanelX, backrestTopY.value);
   shape.lineTo(hipSupportX, seatHeight.value);
