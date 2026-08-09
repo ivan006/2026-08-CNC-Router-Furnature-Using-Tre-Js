@@ -7,8 +7,9 @@ import { OrbitControls, ContactShadows } from "@tresjs/cientos";
 const dims = {
   backRestShelfYv: 120,
   frontFootYv: 50,
-  backFootYv: 50,
+  backFootYv: 100,
   tailYv: 320,
+  tailFootYv: 100,
   hipYv: 220,
   seatYv: 500,
   feetSpanYv: 620,
@@ -19,8 +20,8 @@ const dims = {
 
   backRestHeightZv: 500,
   seatHeightZv: 450,
-  sidePanelFeetArchHeightZv: 220,
-  sidePanelTailArchHeightZv: 1020,
+  sidePanelFeetArchHeightZv: 320,
+  sidePanelTailArchHeightZv: 220,
 };
 
 const backrestAngleDegrees = 12;
@@ -30,12 +31,14 @@ const seatDepth = dims.seatYv * mm;
 const seatHeight = dims.seatHeightZv * mm;
 const panelThickness = dims.boardThickness * mm;
 const archHeight = dims.sidePanelFeetArchHeightZv * mm;
+const tailArchHeight = dims.sidePanelTailArchHeightZv * mm;
 const chairWidth = dims.chairWidthXv * mm;
 const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
 const shelfDepth = dims.backRestShelfYv * mm;
 const frontFootDepth = dims.frontFootYv * mm;
 const backFootDepth = dims.backFootYv * mm;
 const tailDepth = dims.tailYv * mm;
+const tailFootDepth = Math.min(dims.tailFootYv * mm, tailDepth);
 const hipDepth = dims.hipYv * mm;
 const backrestHeight = dims.backRestHeightZv * mm;
 const backrestTopY =
@@ -51,6 +54,9 @@ const backFootBackX = panelDepth / 2;
 const backSupportBaseX = backFootBackX + tailDepth;
 const hipSupportX = backFootBackX + hipDepth;
 const archCenterX = (frontFootInnerX + backFootInnerX) / 2;
+const tailArchRearX = backSupportBaseX - tailFootDepth;
+const tailArchCenterX = (tailArchRearX + backFootBackX) / 2;
+const tailArchWidth = tailArchRearX - backFootBackX;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
 // leaving a front and rear foot. Its rear edge reaches the shelf's outer edge.
@@ -64,6 +70,20 @@ sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
 sidePanelShape.lineTo(hipSupportX, seatHeight);
 // tailYv is the ground-level run from the rear foot to this support edge.
 sidePanelShape.lineTo(backSupportBaseX, 0);
+// tailFootYv reserves solid material at the rear before the tail arch starts.
+sidePanelShape.lineTo(tailArchRearX, 0);
+// A separate four-face arch opens the tail from the rear foot.
+sidePanelShape.lineTo(
+  tailArchRearX - tailArchWidth * 0.2,
+  tailArchHeight * 0.76,
+);
+sidePanelShape.lineTo(tailArchCenterX + tailArchWidth * 0.12, tailArchHeight);
+sidePanelShape.lineTo(tailArchCenterX - tailArchWidth * 0.12, tailArchHeight);
+sidePanelShape.lineTo(
+  backFootBackX + tailArchWidth * 0.2,
+  tailArchHeight * 0.76,
+);
+sidePanelShape.lineTo(backFootBackX, 0);
 sidePanelShape.lineTo(backFootInnerX, 0);
 sidePanelShape.lineTo(
   backFootInnerX - (backFootInnerX - archCenterX) * 0.45,
