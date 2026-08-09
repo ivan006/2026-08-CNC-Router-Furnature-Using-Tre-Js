@@ -9,122 +9,222 @@ import {
 } from "three";
 import { TresCanvas } from "@tresjs/core";
 import { OrbitControls, ContactShadows } from "@tresjs/cientos";
+import { BasicShadowMap } from "three";
+
+// ============================================================
+// DIMENSIONS — millimetres
+//
+// X = left ↔ right
+// Y = back ↔ front
+// Z = floor ↔ up
+// ============================================================
+
+const dims = {
+  backRestShelfYv: 120,
+  frontFootYv: 120,
+  backFootYv: 180,
+  seatYv: 500,
+  feetSpanYv: 620,
+
+  boardThickness: 18,
+
+  chairWidthXv: 600,
+
+  backRestHeightZv: 500,
+  seatHeightZv: 450,
+  sidePanelArchHeightZv: 220,
+};
+
+// ============================================================
+// CONVERT mm → metres
+// ============================================================
+
+const t = computed(() => dims.boardThickness / 1000);
+
+const sw = computed(() => dims.chairWidthXv / 1000);
+const sd = computed(() => dims.seatYv / 1000);
+
+const sh = computed(() => dims.seatHeightZv / 1000);
+const bh = computed(() => dims.backRestHeightZv / 1000);
+
+const archHeight = computed(() => dims.sidePanelArchHeightZv / 1000);
+
+// Backrest angle
+const backRad = computed(() => (14 * Math.PI) / 180);
+
+// ============================================================
+// SIDE PANEL
+//
+// Profile is drawn in Y/Z.
+// Extruded through X by board thickness.
+// ============================================================
+
+const sidePanelGeometry = computed(() => {
+  const feetSpan = dims.feetSpanYv / 1000;
+  const frontFoot = dims.frontFootYv / 1000;
+  const backFoot = dims.backFootYv / 1000;
+
+  const frontEdge = -feetSpan / 2;
+  const backEdge = feetSpan / 2;
+
+  const frontFootEnd = frontEdge + frontFoot;
+  const backFootStart = backEdge - backFoot;
+
+  const kneeZ = archHeight.value * 0.7;
+
+  const frontKneeY = frontFootEnd + (backFootStart - frontFootEnd) * 0.25;
+
+  const backKneeY = frontFootEnd + (backFootStart - frontFootEnd) * 0.75;
+
+  const apexY = (frontFootEnd + backFootStart) / 2;
+
+  // Shape coordinates:
+  // X = extrusion thickness
+  // Y = chair depth
+  // Z = chair height
+  const shape = new Shape();
+
+  shape.moveTo(frontEdge, 0);
+  shape.lineTo(frontFootEnd, 0);
+
+  // Four arch faces
+  shape.lineTo(frontKneeY, kneeZ);
+  shape.lineTo(apexY, archHeight.value);
+  shape.lineTo(backKneeY, kneeZ);
+  shape.lineTo(backFootStart, 0);
+
+  // Rear foot
+  shape.lineTo(backEdge, 0);
+
+  // Rear support
+  shape.lineTo(backEdge, sh.value + bh.value);
+
+  // Top/front
+  shape.lineTo(frontEdge, sh.value);
+
+  shape.closePath();
+
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: t.value,
+    bevelEnabled: false,
+  });
+
+  // ExtrudeGeometry creates thickness along local Z.
+  // Rotate so thickness becomes world X.
+  geometry.rotateY(Math.PI / 2);
+
+  return geometry;
+});
+
+// ============================================================
+// WEBGL SETTINGS
+// ============================================================
 
 const gl = {
   clearColor: "#82DBC5",
   shadows: true,
   alpha: false,
-  shadowMapType: PCFSoftShadowMap,
+  shadowMapType: BasicShadowMap,
   outputColorSpace: SRGBColorSpace,
   toneMapping: NoToneMapping,
 };
-
-// --- parametric chair dims (mm, scaled to m for scene) ---
-const dims = reactive({
-  seatWidth: 420,
-  seatDepth: 400,
-  seatHeight: 450, // floor to seat top
-  backHeight: 420, // backrest height above seat
-  backAngle: 14, // degrees, tilt back
-  panelThickness: 18, // sheet stock thickness
-  grooveWidth: 160, // width of the arch notch at bottom of side panel
-  grooveHeight: 220, // how far up the notch cuts (creates the feet) - deeper now
-});
-
-const mm = 0.001;
-const sw = computed(() => dims.seatWidth * mm);
-const sd = computed(() => dims.seatDepth * mm);
-const sh = computed(() => dims.seatHeight * mm);
-const bh = computed(() => dims.backHeight * mm);
-const t = computed(() => dims.panelThickness * mm);
-const gw = computed(() => dims.grooveWidth * mm);
-const gh = computed(() => dims.grooveHeight * mm);
-const backRad = computed(() => (dims.backAngle * Math.PI) / 180);
-
-// Side panel profile (X = depth, Y = height), with a triangular notch cut
-// up from the bottom-center so the panel splits into a front foot + back foot.
-const sidePanelGeometry = computed(() => {
-  const halfDepth = sd.value / 2;
-  const halfGroove = gw.value / 2;
-
-  // 4-facet arch: foot -> knee -> apex -> knee -> foot
-  // Bottom facets (foot->knee): steep, near-vertical — cuts deep before curving in.
-  // Top facets (knee->apex): flat, gentle slope — forms a wide, low crown.
-  const leftKnee = { x: -halfGroove * 0.75, y: gh.value * 0.7 };
-  const rightKnee = { x: halfGroove * 0.75, y: gh.value * 0.7 };
-  const apex = { x: 0, y: gh.value };
-
-  const shape = new Shape();
-  shape.moveTo(-halfDepth, 0);
-  shape.lineTo(-halfGroove, 0);
-  shape.lineTo(leftKnee.x, leftKnee.y); // surface 1
-  shape.lineTo(apex.x, apex.y); // surface 2
-  shape.lineTo(rightKnee.x, rightKnee.y); // surface 3
-  shape.lineTo(halfGroove, 0); // surface 4
-  shape.lineTo(halfDepth, 0);
-  shape.lineTo(halfDepth, sh.value);
-  shape.lineTo(-halfDepth, sh.value);
-  shape.closePath();
-
-  const geo = new ExtrudeGeometry(shape, {
-    depth: t.value,
-    bevelEnabled: false,
-    curveSegments: 1,
-  });
-  geo.translate(0, 0, -t.value / 2); // center thickness on local origin
-  geo.rotateY(Math.PI / 2); // extrusion axis (local Z) -> world X
-  return geo;
-});
 </script>
 
 <template>
   <TresCanvas v-bind="gl">
-    <TresPerspectiveCamera
-      :position="[1.2, 1, 1.2]"
-      :look-at="[0, sh / 2, 0]"
-    />
+    <TresPerspectiveCamera :position="[1.2, 1, 1.2]" />
+
     <OrbitControls />
 
-    <!-- Seat panel -->
-    <TresMesh :position="[0, sh, 0]" cast-shadow receive-shadow>
-      <TresBoxGeometry :args="[sw, t, sd]" />
-      <TresMeshStandardMaterial color="#c9a679" />
-    </TresMesh>
+    <!-- =====================================================
+         CHAIR FOUNDATION
+         Everything inside this group is positioned relative
+         to the chair's foundation coordinate system.
+         ===================================================== -->
 
-    <!-- Backrest panel, leaning back -->
-    <TresMesh
-      :position="[
-        0,
-        sh + (bh / 2) * Math.cos(backRad),
-        -sd / 2 - (bh / 2) * Math.sin(backRad),
-      ]"
-      :rotation="[-backRad, 0, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresBoxGeometry :args="[sw, bh, t]" />
-      <TresMeshStandardMaterial color="#c9a679" />
-    </TresMesh>
+    <TresGroup :position="[0, 0, 0]">
+      <!-- ===================================================
+           LEFT SIDE / LEG PANEL
+           =================================================== -->
 
-    <!-- Left side panel: solid sheet with triangular foot groove -->
-    <TresMesh
-      :geometry="sidePanelGeometry"
-      :position="[-sw / 2 + t / 2, 0, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresMeshStandardMaterial color="#a9855f" />
-    </TresMesh>
+      <TresMesh
+        :geometry="sidePanelGeometry"
+        :position="[-sw / 2 + t / 2, 0, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresMeshStandardMaterial color="#a9855f" />
+      </TresMesh>
 
-    <!-- Right side panel: solid sheet with triangular foot groove -->
-    <TresMesh
-      :geometry="sidePanelGeometry"
-      :position="[sw / 2 - t / 2, 0, 0]"
-      cast-shadow
-      receive-shadow
-    >
-      <TresMeshStandardMaterial color="#a9855f" />
-    </TresMesh>
+      <!-- ===================================================
+           RIGHT SIDE / LEG PANEL
+           =================================================== -->
+
+      <TresMesh
+        :geometry="sidePanelGeometry"
+        :position="[sw / 2 - t / 2, 0, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresMeshStandardMaterial color="#a9855f" />
+      </TresMesh>
+
+      <!-- ===================================================
+           SEAT
+           Positioned relative to foundation
+           =================================================== -->
+      <TresMesh :position="[0, 0, sh - t / 2]" cast-shadow receive-shadow>
+        <TresBoxGeometry :args="[sw, sd, t]" />
+        <TresMeshStandardMaterial color="#c9a679" />
+      </TresMesh>
+
+      <!-- ===================================================
+           BACKREST
+           Positioned relative to foundation
+           =================================================== -->
+
+      <TresMesh
+        :position="[
+          0,
+
+          -sd / 2 - (bh / 2) * Math.sin(backRad),
+
+          sh + (bh / 2) * Math.cos(backRad),
+        ]"
+        :rotation="[-backRad, 0, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresBoxGeometry :args="[sw, t, bh]" />
+
+        <TresMeshStandardMaterial color="#c9a679" />
+      </TresMesh>
+
+      <!-- ===================================================
+           BACKREST TOP SHELF
+           =================================================== -->
+
+      <TresMesh
+        :position="[
+          0,
+
+          -sd / 2 - bh * Math.sin(backRad),
+
+          sh + bh * Math.cos(backRad),
+        ]"
+        :rotation="[-backRad, 0, 0]"
+        cast-shadow
+        receive-shadow
+      >
+        <TresBoxGeometry :args="[sw, dims.backRestShelfYv / 1000, t]" />
+
+        <TresMeshStandardMaterial color="#b58d63" />
+      </TresMesh>
+    </TresGroup>
+
+    <!-- =====================================================
+         LIGHTING
+         ===================================================== -->
 
     <ContactShadows />
 
@@ -142,6 +242,7 @@ const sidePanelGeometry = computed(() => {
       :shadow-camera-bottom="-1"
       :shadow-bias="-0.001"
     />
+
     <TresAmbientLight :intensity="0.4" />
   </TresCanvas>
 </template>
