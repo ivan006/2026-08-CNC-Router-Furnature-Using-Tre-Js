@@ -39,6 +39,40 @@ const controls = [
   ["sidePanelTailArchHeightZv", "Tail arch height"],
 ] as const;
 
+const presets = [
+  {
+    name: "Standard",
+    values: {
+      backRestShelfYv: 120, frontFootYv: 50, backFootYv: 50, tailYv: 320,
+      tailFootYv: 50, hipYv: 220, seatYv: 500, feetSpanYv: 620,
+      boardThickness: 18, chairWidthXv: 600, backRestHeightZv: 500,
+      seatHeightZv: 450, sidePanelFeetArchHeightZv: 220, sidePanelTailArchHeightZv: 120,
+    },
+  },
+  {
+    name: "Compact",
+    values: {
+      backRestShelfYv: 100, frontFootYv: 40, backFootYv: 40, tailYv: 220,
+      tailFootYv: 40, hipYv: 150, seatYv: 420, feetSpanYv: 520,
+      boardThickness: 18, chairWidthXv: 480, backRestHeightZv: 420,
+      seatHeightZv: 400, sidePanelFeetArchHeightZv: 170, sidePanelTailArchHeightZv: 90,
+    },
+  },
+  {
+    name: "Lounge",
+    values: {
+      backRestShelfYv: 180, frontFootYv: 70, backFootYv: 70, tailYv: 400,
+      tailFootYv: 70, hipYv: 300, seatYv: 620, feetSpanYv: 760,
+      boardThickness: 24, chairWidthXv: 760, backRestHeightZv: 620,
+      seatHeightZv: 360, sidePanelFeetArchHeightZv: 180, sidePanelTailArchHeightZv: 150,
+    },
+  },
+] as const;
+
+function applyPreset(values: typeof presets[number]["values"]) {
+  Object.assign(dims, values);
+}
+
 const backrestAngleDegrees = 12;
 const mm = 0.001;
 const panelDepth = computed(() => dims.feetSpanYv * mm);
@@ -192,6 +226,11 @@ const gl = {
 
     <aside class="dimensions" aria-label="Chair dimensions">
       <h1>Chair dimensions</h1>
+      <div class="presets" aria-label="Chair presets">
+        <button v-for="preset in presets" :key="preset.name" type="button" @click="applyPreset(preset.values)">
+          {{ preset.name }}
+        </button>
+      </div>
       <label v-for="[key, label] in controls" :key="key">
         <span>{{ label }}</span>
         <output>{{ dims[key] }} mm</output>
@@ -227,6 +266,27 @@ const gl = {
 h1 {
   margin: 0 0 12px;
   font-size: 16px;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+button {
+  border: 1px solid #769382;
+  border-radius: 4px;
+  padding: 5px 2px;
+  background: #d7e8dc;
+  color: #172019;
+  cursor: pointer;
+  font: inherit;
+}
+
+button:hover {
+  background: #82dbc5;
 }
 
 label {
