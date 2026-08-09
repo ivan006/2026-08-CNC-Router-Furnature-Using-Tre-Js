@@ -27,8 +27,8 @@ const dims = reactive({
   backHeight: 420, // backrest height above seat
   backAngle: 14, // degrees, tilt back
   panelThickness: 18, // sheet stock thickness
-  grooveWidth: 140, // width of triangular notch at bottom of side panel
-  grooveHeight: 120, // how far up the notch cuts (creates the feet)
+  grooveWidth: 160, // width of the arch notch at bottom of side panel
+  grooveHeight: 220, // how far up the notch cuts (creates the feet) - deeper now
 });
 
 const mm = 0.001;
@@ -47,11 +47,20 @@ const sidePanelGeometry = computed(() => {
   const halfDepth = sd.value / 2;
   const halfGroove = gw.value / 2;
 
+  // 4-facet arch: foot -> knee -> apex -> knee -> foot
+  // Bottom facets (foot->knee): steep, near-vertical — cuts deep before curving in.
+  // Top facets (knee->apex): flat, gentle slope — forms a wide, low crown.
+  const leftKnee = { x: -halfGroove * 0.75, y: gh.value * 0.7 };
+  const rightKnee = { x: halfGroove * 0.75, y: gh.value * 0.7 };
+  const apex = { x: 0, y: gh.value };
+
   const shape = new Shape();
   shape.moveTo(-halfDepth, 0);
   shape.lineTo(-halfGroove, 0);
-  shape.lineTo(0, gh.value); // notch apex, pointing up
-  shape.lineTo(halfGroove, 0);
+  shape.lineTo(leftKnee.x, leftKnee.y); // surface 1
+  shape.lineTo(apex.x, apex.y); // surface 2
+  shape.lineTo(rightKnee.x, rightKnee.y); // surface 3
+  shape.lineTo(halfGroove, 0); // surface 4
   shape.lineTo(halfDepth, 0);
   shape.lineTo(halfDepth, sh.value);
   shape.lineTo(-halfDepth, sh.value);
@@ -87,9 +96,9 @@ const sidePanelGeometry = computed(() => {
       :position="[
         0,
         sh + (bh / 2) * Math.cos(backRad),
-        -sd / 2 + (bh / 2) * Math.sin(backRad),
+        -sd / 2 - (bh / 2) * Math.sin(backRad),
       ]"
-      :rotation="[backRad, 0, 0]"
+      :rotation="[-backRad, 0, 0]"
       cast-shadow
       receive-shadow
     >
