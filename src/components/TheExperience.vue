@@ -19,7 +19,8 @@ const dims = {
 
   backRestHeightZv: 500,
   seatHeightZv: 450,
-  sidePanelArchHeightZv: 220,
+  sidePanelFeetArchHeightZv: 220,
+  sidePanelTailArchHeightZv: 1020,
 };
 
 const backrestAngleDegrees = 12;
@@ -28,7 +29,7 @@ const panelDepth = dims.feetSpanYv * mm;
 const seatDepth = dims.seatYv * mm;
 const seatHeight = dims.seatHeightZv * mm;
 const panelThickness = dims.boardThickness * mm;
-const archHeight = dims.sidePanelArchHeightZv * mm;
+const archHeight = dims.sidePanelFeetArchHeightZv * mm;
 const chairWidth = dims.chairWidthXv * mm;
 const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
 const shelfDepth = dims.backRestShelfYv * mm;
