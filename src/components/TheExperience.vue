@@ -75,22 +75,22 @@ const presets = [
   {
     name: "Lounge",
     values: {
-      backRestShelfYv: 180,
+      backRestShelfYv: 120,
       frontFootYv: 70,
-      backFootYv: 70,
-      tailYv: 260,
+      backFootYv: 0,
+      tailYv: 190,
       tailFootYv: 70,
-      hipYv: 220,
+      hipYv: 190,
       seatYv: 400,
-      feetSpanYv: 500,
+      feetSpanYv: 440,
       boardThickness: 20,
       chairWidthXv: 1010,
       extraLayersXv: 2,
       frontFootCrossSupportZv: 50,
       backRestHeightZv: 400,
       seatHeightZv: 420,
-      sidePanelFeetArchHeightZv: 180,
-      sidePanelTailArchHeightZv: 150,
+      sidePanelFeetArchHeightZv: 320,
+      sidePanelTailArchHeightZv: 0,
     },
   },
 ] as const;
@@ -141,7 +141,7 @@ const chairCenterY = computed(() => backrestTopY.value / 2);
 const chairCenterZ = computed(
   () => (backrestTopZ.value - shelfDepth.value + panelDepth.value / 2) / 2,
 );
-const frontLegKneeY = computed(() => seatHeight.value / 2);
+const frontLegKneeY = computed(() => seatHeight.value / 4);
 const frontFootFrontZ = computed(() => panelDepth.value / 2);
 const seatFrontZ = computed(() => seatDepth.value / 2);
 const frontLegAngle = computed(() =>
@@ -153,7 +153,9 @@ const frontCrossSupportAngle = computed(() =>
 const frontLegKneeZ = computed(() => {
   const slope = Math.tan(frontLegAngle.value);
   if (Math.abs(slope) < Number.EPSILON) {
-    return (frontFootFrontZ.value + seatFrontZ.value) / 2 - frontFootDepth.value / 2;
+    return (
+      (frontFootFrontZ.value + seatFrontZ.value) / 2 - frontFootDepth.value / 2
+    );
   }
   const frontLegMidpointZ = frontFootFrontZ.value - frontLegKneeY.value / slope;
   return frontLegMidpointZ - frontFootDepth.value / 2;
@@ -293,11 +295,7 @@ const gl = {
       <TresMesh
         v-for="(support, index) in frontCrossSupports"
         :key="`front-support-${index}`"
-        :position="[
-          support.x,
-          frontLegKneeY,
-          frontLegKneeZ,
-        ]"
+        :position="[support.x, frontLegKneeY, frontLegKneeZ]"
         :rotation="[frontCrossSupportAngle, 0, 0]"
         cast-shadow
         receive-shadow
