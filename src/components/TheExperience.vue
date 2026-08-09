@@ -26,6 +26,7 @@ const shelfDepth = dims.shelfDepth * mm;
 const backrestHeight = dims.backSupportHeight * mm;
 const backrestTopY = seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
 const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
+const backrestTopPanelX = -backrestTopZ;
 const shelfBackPanelX = -backrestTopZ + shelfDepth;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
@@ -33,6 +34,8 @@ const shelfBackPanelX = -backrestTopZ + shelfDepth;
 const sidePanelShape = new Shape();
 sidePanelShape.moveTo(-panelDepth / 2, 0);
 sidePanelShape.lineTo(-panelDepth / 2, seatHeight);
+sidePanelShape.lineTo(panelDepth / 2, seatHeight);
+sidePanelShape.lineTo(backrestTopPanelX, backrestTopY);
 sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
 sidePanelShape.lineTo(shelfBackPanelX, 0);
 sidePanelShape.lineTo(panelDepth * 0.34, 0);
