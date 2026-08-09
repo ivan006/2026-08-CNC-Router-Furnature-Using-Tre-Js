@@ -48,6 +48,7 @@ const standardPreset = {
   seatHeightZv: 450,
   sidePanelFeetArchHeightZv: 220,
   sidePanelTailArchHeightZv: 120,
+  backrestAngle: 12,
 };
 
 // Start from the Standard preset, rather than duplicating its dimensions here.
@@ -70,6 +71,7 @@ const controls = [
   ["tailYv", "Tail length"],
   ["tailFootYv", "Tail foot"],
   ["sidePanelTailArchHeightZv", "Tail arch height"],
+  ["backrestAngle", "Backrest Angle"],
 ] as const;
 
 const presets = [
@@ -96,6 +98,7 @@ const presets = [
       seatHeightZv: 400,
       sidePanelFeetArchHeightZv: 170,
       sidePanelTailArchHeightZv: 90,
+      backrestAngle: 12,
     },
   },
   {
@@ -117,6 +120,7 @@ const presets = [
       seatHeightZv: 420,
       sidePanelFeetArchHeightZv: 320,
       sidePanelTailArchHeightZv: 0,
+      backrestAngle: 15,
     },
   },
 ] as const;
@@ -128,10 +132,10 @@ function applyPreset(values: (typeof presets)[number]["values"]) {
 function sliderRange(key: keyof typeof dims) {
   if (key === "extraLayersXv") return { min: 0, max: 10, step: 1 };
   if (key === "boardThickness") return { min: 10, max: 150, step: 10 };
+  if (key === "backrestAngle") return { min: 10, max: 20, step: 1 };
   return { min: 0, max: 1500, step: 10 };
 }
 
-const backrestAngleDegrees = 12;
 const mm = 0.001;
 const panelDepth = computed(() => dims.feetSpanYv * mm);
 const seatDepth = computed(() => dims.seatYv * mm);
@@ -143,7 +147,7 @@ const chairWidth = computed(() => dims.chairWidthXv * mm);
 const frontCrossSupportHeight = computed(
   () => dims.frontFootCrossSupportZv * mm,
 );
-const backrestAngle = (backrestAngleDegrees * Math.PI) / 180;
+const backrestAngle = computed(() => (dims.backrestAngle * Math.PI) / 180);
 const shelfDepth = computed(() => dims.backRestShelfYv * mm);
 const frontFootDepth = computed(() => dims.frontFootYv * mm);
 const backFootDepth = computed(() => dims.backFootYv * mm);
@@ -158,10 +162,11 @@ const backrestTopY = computed(
   () =>
     seatHeight.value +
     panelThickness.value +
-    backrestHeight.value * Math.cos(backrestAngle),
+    backrestHeight.value * Math.cos(backrestAngle.value),
 );
 const backrestTopZ = computed(
-  () => -seatDepth.value / 2 - backrestHeight.value * Math.sin(backrestAngle),
+  () =>
+    -seatDepth.value / 2 - backrestHeight.value * Math.sin(backrestAngle.value),
 );
 const chairCenterY = computed(() => backrestTopY.value / 2);
 const chairCenterZ = computed(
