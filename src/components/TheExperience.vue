@@ -28,6 +28,8 @@ const backrestTopY = seatHeight + panelThickness + backrestHeight * Math.cos(bac
 const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
 const backrestTopPanelX = -backrestTopZ;
 const shelfBackPanelX = -backrestTopZ + shelfDepth;
+const chairCenterY = backrestTopY / 2;
+const chairCenterZ = (backrestTopZ - shelfDepth + panelDepth / 2) / 2;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
 // leaving a front and rear foot. Its rear edge reaches the shelf's outer edge.
@@ -63,8 +65,8 @@ const gl = {
 
 <template>
   <TresCanvas v-bind="gl">
-    <TresPerspectiveCamera :position="[1.3, 0.9, 1.3]" :look-at="[0, 0.4, 0]" />
-    <OrbitControls />
+    <TresPerspectiveCamera :position="[1.5, 1.2, 1.5]" :look-at="[0, chairCenterY, chairCenterZ]" />
+    <OrbitControls :target="[0, chairCenterY, chairCenterZ]" />
 
     <!-- Mirrored pair of solid sheet side-leg panels. -->
     <TresMesh
