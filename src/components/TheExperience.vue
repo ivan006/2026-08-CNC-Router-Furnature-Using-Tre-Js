@@ -18,7 +18,6 @@ const dims = {
 const mm = 0.001;
 const panelDepth = dims.panelDepth * mm;
 const seatHeight = dims.seatHeight * mm;
-const panelHeight = (dims.seatHeight + dims.backSupportHeight) * mm;
 const panelThickness = dims.boardThickness * mm;
 const archHeight = dims.archHeight * mm;
 const chairWidth = dims.chairWidth * mm;
@@ -27,14 +26,15 @@ const shelfDepth = dims.shelfDepth * mm;
 const backrestHeight = dims.backSupportHeight * mm;
 const backrestTopY = seatHeight + panelThickness + backrestHeight * Math.cos(backrestAngle);
 const backrestTopZ = -panelDepth / 2 - backrestHeight * Math.sin(backrestAngle);
+const shelfBackPanelX = -backrestTopZ + shelfDepth;
 
 // One CNC-cut side profile. The lower edge rises into a four-face arch,
-// leaving a front and rear foot; the rear extends upward to support a backrest.
+// leaving a front and rear foot. Its rear edge reaches the shelf's outer edge.
 const sidePanelShape = new Shape();
 sidePanelShape.moveTo(-panelDepth / 2, 0);
 sidePanelShape.lineTo(-panelDepth / 2, seatHeight);
-sidePanelShape.lineTo(panelDepth / 2, panelHeight);
-sidePanelShape.lineTo(panelDepth / 2, 0);
+sidePanelShape.lineTo(shelfBackPanelX, backrestTopY);
+sidePanelShape.lineTo(shelfBackPanelX, 0);
 sidePanelShape.lineTo(panelDepth * 0.34, 0);
 sidePanelShape.lineTo(panelDepth * 0.25, archHeight * 0.76);
 sidePanelShape.lineTo(panelDepth * 0.08, archHeight);
