@@ -1,46 +1,90 @@
 <script setup lang="ts">
-import { extend } from "@tresjs/core";
-
-import { reactive } from "vue";
-import { BasicShadowMap, SRGBColorSpace, NoToneMapping } from "three";
+import { Shape, PCFSoftShadowMap, SRGBColorSpace, NoToneMapping } from "three";
 import { TresCanvas } from "@tresjs/core";
 import { OrbitControls, ContactShadows } from "@tresjs/cientos";
 
-const gl = {
-  clearColor: "#82DBC5",
-  shadows: true,
-  alpha: false,
-  shadowMapType: BasicShadowMap,
-  outputColorSpace: SRGBColorSpace,
-  toneMapping: NoToneMapping,
+// All measurements are in millimetres, then converted to metres for Three.js.
+const dims = {
+  chairWidth: 600,
+  panelDepth: 620,
+  seatHeight: 450,
+  backSupportHeight: 500,
+  boardThickness: 18,
+  archHeight: 220,
 };
 
-const dims = {
-  backRestShelfYv: 120,
-  frontFootYv: 120,
-  backFootYv: 180,
-  seatYv: 500,
-  feetSpanYv: 620,
+const mm = 0.001;
+const panelDepth = dims.panelDepth * mm;
+const seatHeight = dims.seatHeight * mm;
+const panelHeight = (dims.seatHeight + dims.backSupportHeight) * mm;
+const panelThickness = dims.boardThickness * mm;
+const archHeight = dims.archHeight * mm;
+const chairWidth = dims.chairWidth * mm;
 
-  boardThickness: 18,
+// One CNC-cut side profile. The lower edge rises into a four-face arch,
+// leaving a front and rear foot; the rear extends upward to support a backrest.
+const sidePanelShape = new Shape();
+sidePanelShape.moveTo(-panelDepth / 2, 0);
+sidePanelShape.lineTo(-panelDepth / 2, seatHeight);
+sidePanelShape.lineTo(panelDepth / 2, panelHeight);
+sidePanelShape.lineTo(panelDepth / 2, 0);
+sidePanelShape.lineTo(panelDepth * 0.34, 0);
+sidePanelShape.lineTo(panelDepth * 0.25, archHeight * 0.76);
+sidePanelShape.lineTo(panelDepth * 0.08, archHeight);
+sidePanelShape.lineTo(-panelDepth * 0.08, archHeight);
+sidePanelShape.lineTo(-panelDepth * 0.25, archHeight * 0.76);
+sidePanelShape.lineTo(-panelDepth * 0.34, 0);
+sidePanelShape.closePath();
 
-  chairWidthXv: 600,
+const panelExtrusion = {
+  depth: panelThickness,
+  bevelEnabled: false,
+};
 
-  backRestHeightZv: 500,
-  seatHeightZv: 450,
-  sidePanelArchHeightZv: 220,
+const gl = {
+  clearColor: "#82dbc5",
+  shadows: true,
+  alpha: false,
+  shadowMapType: PCFSoftShadowMap,
+  outputColorSpace: SRGBColorSpace,
+  toneMapping: NoToneMapping,
 };
 </script>
 
 <template>
   <TresCanvas v-bind="gl">
-    <TresPerspectiveCamera :position="[9, 9, 9]" />
+    <TresPerspectiveCamera :position="[1.3, 0.9, 1.3]" :look-at="[0, 0.4, 0]" />
     <OrbitControls />
-    <TresMesh>
-      <TresBoxGeometry :args="[1, 1, 1]" />
-      <TresMeshNormalMaterial />
+
+    <!-- Mirrored pair of solid sheet side-leg panels. -->
+    <TresMesh
+      :position="[-chairWidth / 2 - panelThickness / 2, 0, 0]"
+      :rotation="[0, Math.PI / 2, 0]"
+      cast-shadow
+      receive-shadow
+    >
+      <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+      <TresMeshStandardMaterial color="#a9855f" />
     </TresMesh>
-    <ContactShadows />
-    <TresDirectionalLight :position="[0, 2, 4]" :intensity="1.2" cast-shadow />
+
+    <TresMesh
+      :position="[chairWidth / 2 - panelThickness / 2, 0, 0]"
+      :rotation="[0, Math.PI / 2, 0]"
+      cast-shadow
+      receive-shadow
+    >
+      <TresExtrudeGeometry :args="[sidePanelShape, panelExtrusion]" />
+      <TresMeshStandardMaterial color="#a9855f" />
+    </TresMesh>
+
+    <!-- Seat panel: a flat sheet resting across the two side-leg panels. -->
+    <TresMesh :position="[0, seatHeight + panelThickness / 2, 0]" cast-shadow receive-shadow>
+      <TresBoxGeometry :args="[chairWidth, panelThickness, panelDepth]" />
+      <TresMeshStandardMaterial color="#c9a679" />
+    </TresMesh>
+
+    <ContactShadows :opacity="0.55" :scale="3" :blur="2" />
+    <TresDirectionalLight :position="[2, 3, 2]" :intensity="1.2" cast-shadow />
+    <TresAmbientLight :intensity="0.55" />
   </TresCanvas>
 </template>
